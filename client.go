@@ -20,6 +20,7 @@ import (
 type Client struct {
 	conf                *Config
 	db                  *Database
+	filteredHeaders     map[string]struct{}
 	updateTypeIsMessage map[string]struct{}
 	echoUpdateType      map[string]string
 	nextRetryInterval   time.Duration
@@ -32,6 +33,24 @@ func NewClient(conf *Config, db *Database) *Client {
 	c := &Client{
 		conf: conf,
 		db:   db,
+		// https://www.rfc-editor.org/info/rfc2616/#section-13.5.1
+		// https://errata.rfc-editor.org/eid4522/
+		// https://cs.opensource.google/go/go/+/refs/tags/go1.27.0:src/net/http/httputil/reverseproxy.go;l=364
+		filteredHeaders: map[string]struct{}{
+			"Accept-Encoding":     {},
+			"Connection":          {},
+			"Content-Encoding":    {},
+			"Host":                {},
+			"Keep-Alive":          {},
+			"Proxy-Authenticate":  {},
+			"Proxy-Authorization": {},
+			"Proxy-Connection":    {},
+			"Te":                  {},
+			"Trailer":             {},
+			"Transfer-Encoding":   {},
+			"Upgrade":             {},
+			"User-Agent":          {},
+		},
 		updateTypeIsMessage: map[string]struct{}{
 			"message":                 {},
 			"edited_message":          {},
@@ -267,7 +286,7 @@ func (c *Client) ForwardRequest(ctx context.Context, s *Server, w http.ResponseW
 		return fmt.Errorf("failed to send HTTP request: %v", err)
 	}
 	for k, v := range r.Header {
-		if k != "Accept-Encoding" && k != "Content-Encoding" && k != "Connection" && k != "Host" && k != "Proxy-Connection" && k != "User-Agent" {
+		if _, ok := c.filteredHeaders[k]; !ok {
 			req.Header[k] = v
 		}
 	}
@@ -279,7 +298,7 @@ func (c *Client) ForwardRequest(ctx context.Context, s *Server, w http.ResponseW
 
 	respHeader := w.Header()
 	for k, v := range resp.Header {
-		if k != "Accept-Encoding" && k != "Content-Encoding" && k != "Connection" && k != "Proxy-Connection" {
+		if _, ok := c.filteredHeaders[k]; !ok {
 			respHeader[k] = v
 		}
 	}
