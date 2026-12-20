@@ -1,7 +1,7 @@
 package main
 
 import (
-	"encoding/json"
+	"encoding/json/v2"
 	"fmt"
 	"io"
 	"log"
@@ -127,7 +127,7 @@ func (s *Server) getUpdates(w http.ResponseWriter, r *http.Request) {
 	// Alternatively, Telegram Bot API supports submitting request through JSON
 	ct, _, _ := mime.ParseMediaType(r.Header.Get("Content-Type"))
 	if ct == "application/json" {
-		_ = json.NewDecoder(r.Body).Decode(&params)
+		_ = json.UnmarshalRead(r.Body, &params)
 	}
 
 	log.Printf("getUpdates(offset=%d, limit=%d, timeout=%d)\n", params.Offset, params.Limit, params.Timeout)

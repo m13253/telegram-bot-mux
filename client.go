@@ -3,7 +3,7 @@ package main
 import (
 	"bytes"
 	"context"
-	"encoding/json"
+	"encoding/json/v2"
 	"fmt"
 	"io"
 	"log"
@@ -281,7 +281,7 @@ func (c *Client) ForwardRequest(ctx context.Context, s *Server, w http.ResponseW
 
 			ct, _, _ := mime.ParseMediaType(r.Header.Get("Content-Type"))
 			if ct == "application/json" {
-				_ = json.NewDecoder(io.LimitReader(r.Body, httpBodyLimit)).Decode(&params)
+				_ = json.UnmarshalRead(io.LimitReader(r.Body, httpBodyLimit), &params)
 			}
 
 			err := c.waitForCooldown(ctx, params.ChatID)
