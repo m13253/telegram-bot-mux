@@ -110,3 +110,7 @@ Telegram-bot-mux provides a simple web console at `http://<listen_addr>/<api_pat
 By visiting this web console using a web browser, you can check the list of previously received text messages, and send out text messages as your bot.
 
 However, this web console only supports text messages right now. No images, stickers, or attachments can be displayed or sent yet.
+
+## Generating the update-type tables
+
+Whenever Telegram adds new methods and types to the Bot API, for example, when Telegram introduces a new message type, please run `tools/generate-update-type-table.py`, paste the generated code into `client.go`, and submit a Pull Request if there is a difference.
