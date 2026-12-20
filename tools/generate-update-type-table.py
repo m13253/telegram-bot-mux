@@ -61,7 +61,7 @@ def main():
         echo_update_type.append((method, update_type))
 
     for m, t in echo_update_type:
-        # Check if the method names looks like what we expect them to be
+        # Check if the method names look like what we expect them to be
         match t:
             case "":
                 if m not in {"forwardMessages", "copyMessage", "copyMessages"}:
