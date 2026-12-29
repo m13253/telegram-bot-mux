@@ -43,6 +43,7 @@ func OpenDatabase(conf *Config) (*Database, error) {
 			"PRAGMA optimize;",
 	)
 	if err != nil {
+		_ = conn.Close()
 		return nil, fmt.Errorf("failed to write to database: %v", err)
 	}
 	return &Database{
