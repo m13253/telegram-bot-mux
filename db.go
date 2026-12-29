@@ -9,7 +9,6 @@ import (
 	"sync"
 
 	_ "github.com/mattn/go-sqlite3"
-	"github.com/tidwall/gjson"
 )
 
 type Database struct {
@@ -140,7 +139,7 @@ func (d *Database) GetUpdates(ctx context.Context, offset int64, limit uint64) i
 }
 
 func (d *Database) GetChatType(ctx context.Context, chatID int64) (string, error) {
-	stmt, err := d.conn.PrepareContext(ctx, "SELECT json_extract(chat, '$.type') FROM chats WHERE id = ?;")
+	stmt, err := d.conn.PrepareContext(ctx, "SELECT chat ->> '$.type' FROM chats WHERE id = ?;")
 	if err != nil {
 		return "", fmt.Errorf("database error: %v", err)
 	}
@@ -199,17 +198,14 @@ func (tx *DatabaseTx) InsertEchoUpdate(updateType, updateValue string) error {
 	return nil
 }
 
-func (tx *DatabaseTx) InsertMessage(messageJSON *gjson.Result) error {
-	messageID := messageJSON.Get("message_id").Int()
-	chat := messageJSON.Get("chat")
-	chatID := chat.Get("id").Int()
+func (tx *DatabaseTx) InsertMessage(messageJSON string) error {
 	log.Println("Inserting message:", messageJSON)
 
-	stmt, err := tx.tx.Prepare("INSERT OR REPLACE INTO chats (id, chat) VALUES (?, jsonb(?));")
+	stmt, err := tx.tx.Prepare("WITH t (message) AS (VALUES (jsonb(?))) INSERT OR REPLACE INTO chats (id, chat) SELECT message ->> '$.chat.id', jsonb_extract(message, '$.chat') FROM t;")
 	if err != nil {
 		return fmt.Errorf("database error: %v", err)
 	}
-	result, err := stmt.Exec(chatID, chat.Raw)
+	result, err := stmt.Exec(messageJSON)
 	if err != nil {
 		stmt.Close()
 		return fmt.Errorf("database error: %v", err)
@@ -217,11 +213,11 @@ func (tx *DatabaseTx) InsertMessage(messageJSON *gjson.Result) error {
 	tx.setUpdatedFlag(result)
 	stmt.Close()
 
-	stmt, err = tx.tx.Prepare("INSERT OR REPLACE INTO messages (chat_id, message_id, message) VALUES (?, ?, jsonb(?));")
+	stmt, err = tx.tx.Prepare("WITH t (message) AS (VALUES (jsonb(?))) INSERT OR REPLACE INTO messages (chat_id, message_id, message) SELECT message ->> '$.chat.id', message ->> '$.message_id', message FROM t;")
 	if err != nil {
 		return fmt.Errorf("database error: %v", err)
 	}
-	result, err = stmt.Exec(chatID, messageID, messageJSON.Raw)
+	result, err = stmt.Exec(messageJSON)
 	if err != nil {
 		stmt.Close()
 		return fmt.Errorf("database error: %v", err)

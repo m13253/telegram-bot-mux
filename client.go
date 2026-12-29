@@ -229,7 +229,7 @@ func (c *Client) StartPolling(ctx context.Context) error {
 					return false
 				}
 				if _, ok := c.updateTypeIsMessage[updateType.Str]; ok {
-					err = tx.InsertMessage(&updateValue)
+					err = tx.InsertMessage(updateValue.Raw)
 					if err != nil {
 						return false
 					}
@@ -373,7 +373,7 @@ func (c *Client) processEchoMessage(updateType string, body []byte) {
 			debug.PrintStack()
 			log.Println("Failed to store updates:", err)
 		}
-		err = tx.InsertMessage(&message)
+		err = tx.InsertMessage(message.Raw)
 		if err != nil {
 			debug.PrintStack()
 			log.Println("Failed to store updates:", err)
