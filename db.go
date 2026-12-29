@@ -35,9 +35,9 @@ func OpenDatabase(conf *Config) (*Database, error) {
 			"PRAGMA wal_autocheckpoint = 1;\n" +
 			"PRAGMA optimize = 0x10002;\n" +
 			"BEGIN TRANSACTION;\n" +
-			"CREATE TABLE IF NOT EXISTS chats (id INTEGER PRIMARY KEY, chat JSONB NOT NULL);\n" +
-			"CREATE TABLE IF NOT EXISTS messages (id INTEGER PRIMARY KEY, chat_id INTEGER NOT NULL, message_id INTEGER NOT NULL, message JSONB NOT NULL, UNIQUE(chat_id, message_id));\n" +
-			"CREATE TABLE IF NOT EXISTS updates (id INTEGER PRIMARY KEY AUTOINCREMENT, upstream_id INTEGER UNIQUE, type TEXT NOT NULL, \"update\" JSONB NOT NULL);\n" +
+			"CREATE TABLE IF NOT EXISTS chats (id INTEGER PRIMARY KEY, chat BLOB NOT NULL);\n" +
+			"CREATE TABLE IF NOT EXISTS messages (id INTEGER PRIMARY KEY, chat_id INTEGER NOT NULL, message_id INTEGER NOT NULL, message BLOB NOT NULL, UNIQUE(chat_id, message_id));\n" +
+			"CREATE TABLE IF NOT EXISTS updates (id INTEGER PRIMARY KEY AUTOINCREMENT, upstream_id INTEGER UNIQUE, type TEXT NOT NULL, \"update\" BLOB NOT NULL);\n" +
 			"COMMIT;\n" +
 			"PRAGMA optimize;",
 	)
